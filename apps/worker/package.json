@@ -1,6 +1,6 @@
 {
   "name": "@jarvis/worker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,11 @@
   },
   "dependencies": {
     "@jarvis/core": "workspace:*",
-    "@jarvis/db": "workspace:*"
+    "@jarvis/db": "workspace:*",
+    "@jarvis/agents": "workspace:*",
+    "@jarvis/llm": "workspace:*",
+    "@jarvis/orchestrator": "workspace:*",
+    "@jarvis/queue": "workspace:*",
+    "@jarvis/tools": "workspace:*"
   }
 }

@@ -166,7 +166,7 @@ export const agents = pgTable("agents", {
   name: text("name").notNull(),
   description: text("description").notNull(), // what the planner reads to choose agents
   instructions: text("instructions").notNull(), // system prompt
-  modelProvider: text("model_provider").notNull().default("anthropic"),
+  modelProvider: text("model_provider").notNull().default("claude-code"), // claude-code (Claude plan) | anthropic (API key)
   modelId: text("model_id").notNull(),
   effort: text("effort").notNull().default("medium"),
   permissionLevel: permissionLevel("permission_level").notNull().default("standard"),

@@ -1,5 +1,7 @@
 import { encryptSecret, decryptSecret, registerSecretValue, badRequest } from "@jarvis/core";
-import { type Database, secrets, eq, asc } from "@jarvis/db";
+import { eq, asc } from "drizzle-orm";
+import type { Database } from "./client.js";
+import { secrets } from "./schema.js";
 
 const NAME_RE = /^[A-Z][A-Z0-9_]{1,63}$/;
 
