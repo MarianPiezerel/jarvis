@@ -8,7 +8,9 @@ import { Orchestrator, RetryableStepError, type JobName, type JobQueue } from ".
 export class MemoryQueue implements JobQueue {
   jobs: { name: JobName; data: Record<string, unknown>; attempt: number }[] = [];
   log: string[] = [];
-  async send(name: JobName, data: Record<string, unknown>) {
+  delayed: { name: JobName; startAfterSeconds: number }[] = [];
+  async send(name: JobName, data: Record<string, unknown>, opts?: { startAfterSeconds?: number }) {
+    if (opts?.startAfterSeconds) this.delayed.push({ name, startAfterSeconds: opts.startAfterSeconds });
     this.jobs.push({ name, data, attempt: 0 });
   }
 }

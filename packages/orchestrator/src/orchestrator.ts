@@ -432,6 +432,13 @@ export class Orchestrator {
         return;
       }
       // failed
+      if (result.retryable && result.retryAfterMs && result.retryAfterMs > 60_000) {
+        // A usage-limit wait (e.g. the Claude plan's 5-hour window): wait for the reset without using up an attempt.
+        const at = new Date(Date.now() + result.retryAfterMs);
+        await this.setStep(stepId, { status: "queued", attempts: Math.max(attempts - 1, 0), loopState: resuming ? step.loopState : null, error: `Paused: ${result.error} Resumes automatically at ${at.toISOString()}.` });
+        await this.queue.send("step.run", { stepId }, { startAfterSeconds: Math.ceil(result.retryAfterMs / 1000) + 30 });
+        return;
+      }
       if (result.retryable && attempts < step.maxAttempts) {
         await this.setStep(stepId, { status: "queued", loopState: null, error: `Attempt ${attempts} failed: ${result.error}. Retrying.` });
         throw new RetryableStepError(result.error);

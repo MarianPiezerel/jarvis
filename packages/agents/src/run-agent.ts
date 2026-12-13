@@ -62,7 +62,7 @@ export interface RunAgentInput {
 export type RunAgentResult =
   | { status: "completed"; result: AgentResult; state: LoopState }
   | { status: "awaiting_approval"; approvalIds: string[]; state: LoopState }
-  | { status: "failed"; error: string; state: LoopState; retryable: boolean };
+  | { status: "failed"; error: string; state: LoopState; retryable: boolean; retryAfterMs?: number };
 
 const SUBMIT = "submit_result";
 const ASK_AGENT = "ask_agent";
@@ -429,10 +429,11 @@ export class AgentRunner {
     } catch (err) {
       const e = err as Error & { name?: string };
       const retryable = e.name === "TransientLLMError";
+      const retryAfterMs = (e as { retryAfterMs?: number }).retryAfterMs;
       const message = e instanceof BudgetExceededError ? e.message : e.name === "AbortError" ? "Timed out or cancelled" : redactString(e.message);
       log.warn({ agent: agent.slug, taskId, err: message }, "agent run failed");
       await finish("failed", message);
-      return { status: "failed", error: message, state, retryable };
+      return { status: "failed", error: message, state, retryable, retryAfterMs };
     }
   }
 
@@ -596,10 +597,11 @@ export class AgentRunner {
     } catch (err) {
       const e = err as Error & { name?: string };
       const retryable = e.name === "TransientLLMError";
+      const retryAfterMs = (e as { retryAfterMs?: number }).retryAfterMs;
       const message = e instanceof BudgetExceededError ? e.message : e.name === "AbortError" ? "Timed out or cancelled" : redactString(e.message);
       log.warn({ agent: agent.slug, taskId, err: message }, "agent session failed");
       await finish("failed", message);
-      return { status: "failed", error: message, state, retryable };
+      return { status: "failed", error: message, state, retryable, retryAfterMs };
     }
   }
 }
