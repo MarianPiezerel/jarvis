@@ -67,7 +67,30 @@ the owner from a terminal:
 pnpm create-owner -- --email you@example.com --name "Your Name"
 ```
 
-Then add your Anthropic API key in **Settings → Secrets** as `ANTHROPIC_API_KEY`.
+## Connect your Claude plan (no API key needed)
+
+JARVIS thinks with Claude through **Claude Code, signed in with your own Claude plan**
+(Pro or Max). There is no API key and no per-token bill: usage counts against your
+plan's normal limits, the same as using Claude Code yourself.
+
+```bash
+pnpm claude:login     # opens Anthropic's sign-in page; approve, then come back
+pnpm claude:status    # check: should say you are logged in with your plan
+```
+
+The dashboard's **System health → Claude** turns green within 5 minutes (or restart
+`pnpm dev`). Notes:
+
+- Sign in on the machine that runs the worker (your PC now, the VPS later). On a
+  server without a browser, `pnpm claude:login` prints a link to open on any device.
+- JARVIS never sees or stores your Claude credentials; Claude Code keeps them.
+- To make sure JARVIS can never cost money, keep **extra usage** turned off in
+  claude.ai → Settings → Usage. JARVIS also stops a run itself if Claude Code
+  reports that paid extra usage or an API key would be used.
+- This is for your own personal use. Do not share your JARVIS with other people:
+  Anthropic only allows plan sign-in for the plan owner's own use.
+- Optional: an agent can be switched to an Anthropic API key (Agents → Edit →
+  Runs on), stored in Settings → Secrets as `ANTHROPIC_API_KEY`. Not needed.
 
 > **Back up `JARVIS_MASTER_KEY`** from `.env`. Stored API keys are encrypted with it
 > and cannot be recovered without it.
@@ -78,6 +101,7 @@ Then add your Anthropic API key in **Settings → Secrets** as `ANTHROPIC_API_KE
 |---|---|
 | `pnpm dev` | Run web + API + worker with reload |
 | `pnpm test` | Run the test suite (needs the database running) |
+| `pnpm claude:login` / `claude:status` / `claude:logout` | Sign Claude Code in or out of your Claude plan |
 | `pnpm typecheck` | Type-check every package |
 | `pnpm db:up` / `pnpm db:down` | Start / stop the dev database container |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / seed built-in agents |

@@ -9,11 +9,11 @@ import { PageHeader, ErrorNote, Skeleton } from "@/components/ui";
 
 interface Secret { name: string; description: string | null; updatedAt: string }
 
-const SUGGESTED = ["ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "SHOPIFY_ADMIN_TOKEN", "GITHUB_TOKEN", "VOYAGE_API_KEY"];
+const SUGGESTED = ["TELEGRAM_BOT_TOKEN", "SHOPIFY_ADMIN_TOKEN", "GITHUB_TOKEN", "VOYAGE_API_KEY", "ANTHROPIC_API_KEY"];
 
 function SecretsSection() {
   const { data, error, reload } = useApi<{ secrets: Secret[] }>("/api/secrets");
-  const [name, setName] = useState("ANTHROPIC_API_KEY");
+  const [name, setName] = useState("TELEGRAM_BOT_TOKEN");
   const [value, setValue] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);

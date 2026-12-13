@@ -102,4 +102,5 @@ console.log(`
   Dashboard:          ${env.WEB_ORIGIN || "http://localhost:3000"}
   First visit:        open /setup and use the setup code printed in the API log,
                       or create the owner from the terminal: pnpm create-owner
+  Connect Claude:     pnpm claude:login   (uses your Claude plan, no API key)
 `);

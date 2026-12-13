@@ -1,11 +1,12 @@
 import { loadConfig, createLogger, type AppConfig } from "@jarvis/core";
 import { createDb, runMigrations, seed } from "@jarvis/db";
 import { buildServer } from "./server.js";
-import { SecretsService } from "./lib/secrets.js";
+import { SecretsService } from "@jarvis/db";
 import { EventHub } from "./lib/event-hub.js";
 import { issueSetupCode } from "./lib/setup-code.js";
 import { userCount } from "./routes/auth.js";
 import { purgeExpiredSessions } from "./lib/sessions.js";
+import { JobBus } from "@jarvis/queue";
 
 export async function startApi(config: AppConfig = loadConfig()) {
   const log = createLogger("api", config.LOG_LEVEL);
@@ -17,7 +18,10 @@ export async function startApi(config: AppConfig = loadConfig()) {
   const events = new EventHub(config.DATABASE_URL, db, log);
   await events.start();
 
-  const app = await buildServer({ config, db, log, secrets, events });
+  // The API only enqueues jobs; the worker processes them.
+  const bus = new JobBus(config.DATABASE_URL, log);
+  await bus.start();
+  const app = await buildServer({ config, db, log, secrets, events, jobs: { send: (name, data) => bus.send(name, data) } });
   await purgeExpiredSessions(db);
   const sessionSweep = setInterval(() => purgeExpiredSessions(db).catch(() => {}), 60 * 60 * 1000);
 
@@ -33,6 +37,7 @@ export async function startApi(config: AppConfig = loadConfig()) {
     clearInterval(sessionSweep);
     await app.close();
     await events.stop();
+    await bus.stop().catch(() => {});
     await db.$client.end();
     process.exit(0);
   };

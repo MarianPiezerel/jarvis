@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/use-api";
 import { PageHeader, Skeleton, ErrorNote, StatusDot } from "@/components/ui";
 
@@ -19,9 +21,20 @@ export interface AgentSummary {
 
 export default function AgentsPage() {
   const { data, error } = useApi<{ agents: AgentSummary[] }>("/api/agents");
+  const { user } = useAuth();
   return (
     <>
-      <PageHeader title="Agents" subtitle="JARVIS and the specialists it delegates to." />
+      <PageHeader
+        title="Agents"
+        subtitle="JARVIS and the specialists it delegates to."
+        actions={
+          user?.role === "owner" && (
+            <Link href="/agents/new" className="btn-primary">
+              <Plus className="size-4" /> New agent
+            </Link>
+          )
+        }
+      />
       <ErrorNote message={error} />
       <div className="grid gap-4 md:grid-cols-2">
         {data

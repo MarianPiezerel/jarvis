@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LayoutGrid, Bot, FolderKanban, Settings, ScrollText, LogOut } from "lucide-react";
+import { LayoutGrid, Bot, FolderKanban, Settings, ScrollText, LogOut, MessageSquare, ListChecks, ShieldCheck, Gauge } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLiveStatus } from "@/lib/live";
 import { StatusDot } from "./ui";
 
 const NAV = [
+  { href: "/chat", label: "Chat", icon: MessageSquare },
   { href: "/", label: "Overview", icon: LayoutGrid },
+  { href: "/tasks", label: "Tasks", icon: ListChecks },
+  { href: "/approvals", label: "Approvals", icon: ShieldCheck },
   { href: "/agents", label: "Agents", icon: Bot },
   { href: "/projects", label: "Projects", icon: FolderKanban },
+  { href: "/usage", label: "Usage", icon: Gauge },
   { href: "/audit", label: "Audit log", icon: ScrollText, ownerOnly: true },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

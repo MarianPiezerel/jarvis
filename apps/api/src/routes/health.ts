@@ -36,8 +36,18 @@ export async function healthRoutes(app: FastifyInstance) {
     } catch {
       /* ignore */
     }
+    // Claude sign-in (checked by the worker, which runs Claude Code). Reported, not required for readiness.
+    let claude: { ok: boolean; detail?: string } = { ok: false, detail: "not checked yet" };
+    try {
+      const r = await app.ctx.db.execute(sql`select value from settings where key = 'claude.auth'`);
+      const v = r.rows[0]?.value as { onPlan?: boolean; loggedIn?: boolean; detail?: string } | undefined;
+      if (v) claude = v.onPlan ? { ok: true, detail: `signed in${v.detail ? ` (${v.detail})` : ""}` } : { ok: false, detail: v.loggedIn ? "signed in without a Claude plan" : "not signed in: run pnpm claude:login" };
+    } catch {
+      /* ignore */
+    }
     const ok = Object.values(checks).every((c) => c.ok);
     checks.worker = worker;
+    checks.claude = claude;
     return reply.status(ok ? 200 : 503).send({ status: ok ? "ok" : "degraded", checks });
   });
 }

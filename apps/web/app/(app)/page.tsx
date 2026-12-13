@@ -67,7 +67,7 @@ export default function OverviewPage() {
         <section className="card p-5 animate-fade-in">
           <h2 className="mb-4 text-sm font-medium">Get started</h2>
           <ol className="space-y-2.5 text-sm text-muted">
-            <li><Link className="text-fg hover:text-accent" href="/settings">Add your Anthropic API key</Link> in Settings → Secrets.</li>
+            <li><span className="text-fg">Sign in to your Claude plan</span>: run <code className="font-mono text-xs">pnpm claude:login</code> on the machine that runs JARVIS.</li>
             <li><Link className="text-fg hover:text-accent" href="/agents">Review your agents</Link> and their instructions.</li>
             <li><Link className="text-fg hover:text-accent" href="/projects">Create a project</Link> to give JARVIS context.</li>
           </ol>

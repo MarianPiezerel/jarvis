@@ -8,3 +8,4 @@ export * from "./audit.js";
 export * from "./events.js";
 export type { SQL } from "drizzle-orm";
 export { sql, eq, and, or, desc, asc, inArray, isNull, isNotNull, gt, lt, gte, lte, ne, like } from "drizzle-orm";
+export * from "./secrets.js";

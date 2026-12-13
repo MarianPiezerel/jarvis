@@ -8,6 +8,13 @@
       "when": 1797168673459,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797170829705,
+      "tag": "0001_claude_plan_provider",
+      "breakpoints": true
     }
   ]
 }

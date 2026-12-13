@@ -19,7 +19,10 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose stop postgres",
     "create-owner": "pnpm --filter @jarvis/api create-owner",
-    "setup": "node scripts/setup.mjs"
+    "setup": "node scripts/setup.mjs",
+    "claude:login": "node scripts/claude-login.mjs login",
+    "claude:status": "node scripts/claude-login.mjs status",
+    "claude:logout": "node scripts/claude-login.mjs logout"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

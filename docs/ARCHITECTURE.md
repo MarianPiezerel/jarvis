@@ -85,9 +85,14 @@ Options evaluated against current Anthropic documentation (Dec 2026):
 | Claude Code interactive session | A developer tool | Not a production runtime. Rejected. |
 | **Claude Agent SDK** | Claude Code packaged as a library; spawns a bundled Claude Code binary; built-in file/bash/web tools, hooks, subagents, sessions | Excellent for *coding* work. Too opinionated as the core runtime (Claude-only, its own session store and permission model, filesystem-centric). **Used as a tool** for the Developer Agent (`code_task`), run inside a sandboxed workspace. |
 | Managed Agents (beta) | Anthropic hosts the loop and a per-session container | Strong product, but ties every agent to one provider's hosted runtime, bills session time, and keeps state outside JARVIS. Conflicts with the provider-independence and "my own OS on my VPS" requirements. Kept as a possible future `RemoteAgentBackend`. |
-| **Messages API + own loop** | JARVIS owns the agent loop; calls `POST /v1/messages` with tools | Full control over approvals, permissions, memory injection, cost tracking, persistence and provider swapping. **Chosen as the core runtime.** |
+| **Messages API + own loop** | JARVIS owns the agent loop; calls `POST /v1/messages` with tools | Full control over approvals, permissions, memory injection, cost tracking, persistence and provider swapping. Needs a paid API key. Kept as the optional `anthropic` provider. |
 
-See [ADR-002](adr/002-agent-runtime.md).
+**Revised (owner has no API key):** the default provider is `claude-code`. JARVIS
+runs Claude through the Claude Agent SDK and the unmodified Claude Code binary,
+signed in with the owner's own Claude plan (`pnpm claude:login`), so model use is
+covered by the plan instead of billed per token. JARVIS keeps control of tools,
+permissions, approvals, audit and cost guards around it. See
+[ADR-002, Revision 1](adr/002-agent-runtime.md#revision-1-2026-12-13-run-on-the-owners-claude-plan-no-api-key).
 
 Model defaults (all configurable per agent in the dashboard):
 

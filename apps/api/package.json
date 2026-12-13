@@ -1,6 +1,6 @@
 {
   "name": "@jarvis/api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,7 +18,9 @@
     "@node-rs/argon2": "^2.0.0",
     "fastify": "^5.0.0",
     "pg": "^8.23.1",
-    "zod": "^4.0.0"
+    "zod": "^4.0.0",
+    "@jarvis/orchestrator": "workspace:*",
+    "@jarvis/queue": "workspace:*"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1"

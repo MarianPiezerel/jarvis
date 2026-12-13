@@ -15,6 +15,11 @@ import { agentRoutes } from "./routes/agents.js";
 import { projectRoutes } from "./routes/projects.js";
 import { overviewRoutes } from "./routes/overview.js";
 import { eventRoutes } from "./routes/events.js";
+import { conversationRoutes } from "./routes/conversations.js";
+import { taskRoutes } from "./routes/tasks.js";
+import { approvalRoutes } from "./routes/approvals.js";
+import { usageRoutes } from "./routes/usage.js";
+import { toolRoutes } from "./routes/tools.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -103,6 +108,11 @@ export async function buildServer(ctx: AppContext): Promise<FastifyInstance> {
   await app.register(projectRoutes, { prefix: "/api/projects" });
   await app.register(overviewRoutes, { prefix: "/api/overview" });
   await app.register(eventRoutes, { prefix: "/api/events" });
+  await app.register(conversationRoutes, { prefix: "/api/conversations" });
+  await app.register(taskRoutes, { prefix: "/api/tasks" });
+  await app.register(approvalRoutes, { prefix: "/api/approvals" });
+  await app.register(usageRoutes, { prefix: "/api/usage" });
+  await app.register(toolRoutes, { prefix: "/api/tools" });
 
   return app;
 }

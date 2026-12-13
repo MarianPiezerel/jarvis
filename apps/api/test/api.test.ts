@@ -2,13 +2,14 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { loadConfig, generateMasterKey, createLogger } from "@jarvis/core";
 import { freshTestDb, TEST_DATABASE_URL } from "@jarvis/db/testing";
-import { secrets as secretsTable, users, eq, type Database } from "@jarvis/db";
+import { secrets as secretsTable, users, approvals, usage, tools, eq, type Database } from "@jarvis/db";
 import { buildServer } from "../src/server.js";
-import { SecretsService } from "../src/lib/secrets.js";
+import { SecretsService } from "@jarvis/db";
 import { issueSetupCode, clearSetupCode } from "../src/lib/setup-code.js";
 
 let db: Database;
 let app: FastifyInstance;
+const sent: { name: string; data: Record<string, unknown> }[] = [];
 const config = loadConfig({
   DATABASE_URL: TEST_DATABASE_URL,
   JARVIS_MASTER_KEY: generateMasterKey(),
@@ -26,7 +27,7 @@ function cookieFrom(res: { headers: Record<string, unknown> }): string {
 beforeAll(async () => {
   db = await freshTestDb();
   const log = createLogger("test", "fatal");
-  app = await buildServer({ config, db, log, secrets: new SecretsService(db, config.JARVIS_MASTER_KEY) });
+  app = await buildServer({ config, db, log, secrets: new SecretsService(db, config.JARVIS_MASTER_KEY), jobs: { send: async (name, data) => void sent.push({ name, data }) } });
 });
 afterAll(async () => {
   await app.close();
@@ -209,6 +210,74 @@ describe("domain routes", () => {
     const res = await app.inject({ method: "GET", url: "/health/ready" });
     expect(res.statusCode).toBe(200);
     expect(res.json().checks.pgvector.ok).toBe(true);
+  });
+
+  it("creates conversations and enqueues chat messages for the worker", async () => {
+    const h = { cookie, "x-csrf-token": csrf };
+    const c = await app.inject({ method: "POST", url: "/api/conversations", headers: h, payload: {} });
+    expect(c.statusCode).toBe(201);
+    const id = c.json().conversation.id;
+    const m = await app.inject({ method: "POST", url: `/api/conversations/${id}/messages`, headers: h, payload: { content: "Research suppliers for bamboo toothbrushes" } });
+    expect(m.statusCode).toBe(202);
+    expect(sent.at(-1)).toEqual({ name: "chat.message", data: { conversationId: id } });
+    const g = await app.inject({ method: "GET", url: `/api/conversations/${id}`, headers: { cookie } });
+    expect(g.json().messages).toHaveLength(1);
+    expect(g.json().conversation.title).toBe("Research suppliers for bamboo toothbrushes");
+    expect((await app.inject({ method: "POST", url: `/api/conversations/${id}/messages`, headers: h, payload: { content: "   " } })).statusCode).toBe(400);
+  });
+
+  it("creates, inspects and cancels tasks", async () => {
+    const h = { cookie, "x-csrf-token": csrf };
+    const c = await app.inject({ method: "POST", url: "/api/tasks", headers: h, payload: { title: "Market scan", goal: "Scan the market" } });
+    expect(c.statusCode).toBe(201);
+    const id = c.json().task.id;
+    expect(sent.at(-1)).toEqual({ name: "task.plan", data: { taskId: id } });
+    const d = await app.inject({ method: "GET", url: `/api/tasks/${id}`, headers: { cookie } });
+    expect(d.json().task.status).toBe("queued");
+    expect(d.json()).toHaveProperty("steps");
+    expect((await app.inject({ method: "GET", url: "/api/tasks?status=active", headers: { cookie } })).json().tasks).toHaveLength(1);
+    expect((await app.inject({ method: "POST", url: `/api/tasks/${id}/cancel`, headers: h })).statusCode).toBe(200);
+    expect((await app.inject({ method: "POST", url: `/api/tasks/${id}/cancel`, headers: h })).statusCode).toBe(409);
+  });
+
+  it("decides approvals exactly once and notifies the worker", async () => {
+    const h = { cookie, "x-csrf-token": csrf };
+    const [a] = await db.insert(approvals).values({ kind: "tool_call", title: "Send email", description: "d", payload: {}, risk: "external" }).returning();
+    expect((await app.inject({ method: "GET", url: "/api/approvals", headers: { cookie } })).json().approvals).toHaveLength(1);
+    const r = await app.inject({ method: "POST", url: `/api/approvals/${a!.id}/decide`, headers: h, payload: { decision: "reject", note: "no" } });
+    expect(r.json().approval.status).toBe("rejected");
+    expect(sent.at(-1)).toEqual({ name: "approval.decided", data: { approvalId: a!.id } });
+    expect((await app.inject({ method: "POST", url: `/api/approvals/${a!.id}/decide`, headers: h, payload: { decision: "approve" } })).statusCode).toBe(409);
+  });
+
+  it("creates custom agents, updates them and sets tool grants", async () => {
+    const h = { cookie, "x-csrf-token": csrf };
+    const body = { slug: "legal", name: "Legal Agent", description: "Contracts and compliance", instructions: "You are a legal analyst.", modelId: "claude-sonnet-5-5", grants: [{ toolName: "web_search", policy: "allow" }] };
+    const c = await app.inject({ method: "POST", url: "/api/agents", headers: h, payload: body });
+    expect(c.statusCode).toBe(201);
+    expect((await app.inject({ method: "POST", url: "/api/agents", headers: h, payload: body })).statusCode).toBe(409);
+    const p = await app.inject({ method: "PATCH", url: "/api/agents/legal", headers: h, payload: { effort: "high", enabled: false } });
+    expect(p.json().agent).toMatchObject({ effort: "high", enabled: false, version: 2 });
+    expect((await app.inject({ method: "PUT", url: "/api/agents/legal/grants", headers: h, payload: [{ toolName: "mcp.github.*", policy: "ask" }] })).statusCode).toBe(200);
+    const d = await app.inject({ method: "GET", url: "/api/agents/legal", headers: { cookie } });
+    expect(d.json().grants).toEqual([expect.objectContaining({ toolName: "mcp.github.*", policy: "ask" })]);
+    expect((await app.inject({ method: "PATCH", url: "/api/agents/jarvis", headers: h, payload: { enabled: false } })).statusCode).toBe(400);
+    expect((await app.inject({ method: "DELETE", url: "/api/agents/research", headers: h })).statusCode).toBe(400);
+    expect((await app.inject({ method: "DELETE", url: "/api/agents/legal", headers: h })).statusCode).toBe(200);
+  });
+
+  it("reports usage statistics", async () => {
+    await db.insert(usage).values({ provider: "anthropic", modelId: "claude-opus-5-5", agentSlug: "research", inputTokens: 10, outputTokens: 5, costUsd: "0.0100" });
+    const r = await app.inject({ method: "GET", url: "/api/usage?days=7", headers: { cookie } });
+    expect(r.json().totals.calls).toBe(1);
+    expect(r.json().byModel[0].model_id).toBe("claude-opus-5-5");
+  });
+
+  it("lists registered tools", async () => {
+    await db.insert(tools).values({ name: "web_fetch", source: "builtin", description: "Fetch a page", inputSchema: {}, risk: "read", defaultPolicy: "allow" }).onConflictDoNothing();
+    const r = await app.inject({ method: "GET", url: "/api/tools", headers: { cookie } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().tools.map((t: { name: string }) => t.name)).toContain("web_fetch");
   });
 
   it("logs out", async () => {
