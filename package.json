@@ -1,0 +1,31 @@
+{
+  "name": "jarvis",
+  "private": true,
+  "version": "0.2.0",
+  "description": "JARVIS - personal AI operating system",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @jarvis/api --filter @jarvis/web --filter @jarvis/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "pnpm --filter @jarvis/db generate",
+    "db:migrate": "pnpm --filter @jarvis/db migrate",
+    "db:seed": "pnpm --filter @jarvis/db seed",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose stop postgres",
+    "create-owner": "pnpm --filter @jarvis/api create-owner",
+    "setup": "node scripts/setup.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  },
+  "type": "module"
+}
