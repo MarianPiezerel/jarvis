@@ -205,6 +205,25 @@ describe("orchestration", () => {
     expect(step!.attempts).toBe(2);
   });
 
+  it("waits for a usage-limit reset without using up the step's attempts", async () => {
+    let stepCalls = 0;
+    const h = await setup((req) => {
+      const k = kindOf(req);
+      if (k === "plan") return { json: { summary: "s", steps: [{ key: "a", agent: "research", instruction: "x", expectedOutput: "y", dependsOn: [] }] } };
+      if (k === "step") return ++stepCalls <= 4 ? new TransientLLMError("Claude plan usage limit reached.", 2 * 3600_000) : submit("done after reset");
+      if (k === "review") return { json: { assessment: "ok", contradictions: [], missingInformation: [], followUpSteps: [] } };
+      return { text: "Report" };
+    });
+    db = h.db;
+    await h.orch.createTask({ title: "t", goal: "g" });
+    await h.drain();
+    const [step] = await h.db.select().from(taskSteps);
+    expect(step!.status).toBe("completed"); // 4 limit hits did not exhaust its attempts
+    expect(step!.attempts).toBe(1);
+    expect(h.queue.delayed.filter((d) => d.name === "step.run").every((d) => d.startAfterSeconds >= 7200)).toBe(true);
+    expect(h.queue.delayed.length).toBe(4);
+  });
+
   it("re-plans once when a step fails and its dependents are blocked", async () => {
     const h = await setup((req) => {
       const k = kindOf(req);
